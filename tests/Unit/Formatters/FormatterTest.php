@@ -9,6 +9,7 @@ use Omniphx\Forrest\Formatters\JSONFormatter;
 use Omniphx\Forrest\Formatters\URLEncodedFormatter;
 use Omniphx\Forrest\Formatters\XMLFormatter;
 use Omniphx\Forrest\Interfaces\RepositoryInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class FormatterTest extends TestCase
@@ -78,6 +79,31 @@ class FormatterTest extends TestCase
             $formatter->setHeaders()
         );
         $this->assertSame('raw-body', $formatter->formatResponse($this->textResponse('raw-body')));
+    }
+
+    public static function tokenFormatterProvider(): array
+    {
+        return [
+            'base' => [BaseFormatter::class],
+            'csv' => [CsvFormatter::class],
+            'csv headers' => [CsvHeadersFormatter::class],
+            'json' => [JSONFormatter::class],
+            'xml' => [XMLFormatter::class],
+        ];
+    }
+
+    #[DataProvider('tokenFormatterProvider')]
+    public function testFormatterReadsTokenOnceWhenSettingHeaders(string $class): void
+    {
+        $repo = $this->createMock(RepositoryInterface::class);
+        $repo->expects($this->once())->method('get')->willReturn([
+            'access_token' => 'token',
+            'token_type' => 'Bearer',
+        ]);
+
+        $headers = (new $class($repo, $this->settings()))->setHeaders();
+
+        $this->assertSame('Bearer token', $headers['Authorization']);
     }
 
     private function tokenRepo(): RepositoryInterface

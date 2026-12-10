@@ -50,11 +50,20 @@ class ProviderTest extends TestCase
     {
         $config = $this->configMock('forrest_', false, 20);
         $cache = $this->createMock(CacheRepository::class);
-        $cache->method('has')->with('forrest_token')->willReturn(false);
+        $cache->expects($this->once())->method('get')->with('forrest_token')->willReturn(null);
 
         $this->expectException(MissingKeyException::class);
 
         (new LaravelCache($config, $cache))->get('token');
+    }
+
+    public function testLaravelCacheReadsValueWithSingleLookup(): void
+    {
+        $config = $this->configMock('forrest_', false, 20);
+        $cache = $this->createMock(CacheRepository::class);
+        $cache->expects($this->once())->method('get')->with('forrest_token')->willReturn('value');
+
+        $this->assertSame('value', (new LaravelCache($config, $cache))->get('token'));
     }
 
     public function testLaravelSessionPrefixesStoredKeys(): void
