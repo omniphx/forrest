@@ -8,6 +8,8 @@ use Omniphx\Forrest\Exceptions\MissingResourceException;
 
 class ResourceRepository implements ResourceRepositoryInterface
 {
+    use ReadsFromStorage;
+
     protected $storage;
 
     public function __construct(StorageInterface $storage) {
@@ -25,14 +27,6 @@ class ResourceRepository implements ResourceRepositoryInterface
     }
 
     public function get($resource) {
-        $this->verify();
-
-        return $this->storage->get('resources')[$resource];
-    }
-
-    private function verify() {
-        if ($this->storage->has('resources')) return;
-
-        throw new MissingResourceException('No resources available');
+        return $this->readFromStorage('resources', new MissingResourceException('No resources available'))[$resource];
     }
 }

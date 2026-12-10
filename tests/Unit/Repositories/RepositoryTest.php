@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Repositories;
 
+use Omniphx\Forrest\Exceptions\MissingKeyException;
 use Omniphx\Forrest\Exceptions\MissingRefreshTokenException;
 use Omniphx\Forrest\Exceptions\MissingResourceException;
 use Omniphx\Forrest\Exceptions\MissingStateException;
@@ -36,8 +37,7 @@ class RepositoryTest extends TestCase
         $encryptor = $this->createMock(EncryptorInterface::class);
         $storage = $this->createMock(StorageInterface::class);
 
-        $storage->method('has')->with('token')->willReturn(true);
-        $storage->method('get')->with('token')->willReturn('encrypted');
+        $storage->expects($this->once())->method('get')->with('token')->willReturn('encrypted');
         $encryptor->method('decrypt')->with('encrypted')->willReturn(['access_token' => 'abc']);
 
         $this->assertSame(['access_token' => 'abc'], (new TokenRepository($encryptor, $storage))->get());
@@ -46,7 +46,17 @@ class RepositoryTest extends TestCase
     public function testTokenRepositoryThrowsWhenTokenIsMissing(): void
     {
         $storage = $this->createMock(StorageInterface::class);
-        $storage->method('has')->with('token')->willReturn(false);
+        $storage->method('get')->with('token')->willThrowException(new MissingKeyException());
+
+        $this->expectException(MissingTokenException::class);
+
+        (new TokenRepository($this->createStub(EncryptorInterface::class), $storage))->get();
+    }
+
+    public function testTokenRepositoryThrowsWhenStorageReturnsNull(): void
+    {
+        $storage = $this->createMock(StorageInterface::class);
+        $storage->method('get')->with('token')->willReturn(null);
 
         $this->expectException(MissingTokenException::class);
 
@@ -65,7 +75,6 @@ class RepositoryTest extends TestCase
         $repository->put('refresh');
 
         $storage = $this->createMock(StorageInterface::class);
-        $storage->method('has')->with('refresh_token')->willReturn(true);
         $storage->method('get')->with('refresh_token')->willReturn('enc');
         $encryptor = $this->createMock(EncryptorInterface::class);
         $encryptor->method('decrypt')->with('enc')->willReturn('refresh');
@@ -76,7 +85,7 @@ class RepositoryTest extends TestCase
     public function testRefreshTokenRepositoryThrowsWhenMissing(): void
     {
         $storage = $this->createMock(StorageInterface::class);
-        $storage->method('has')->with('refresh_token')->willReturn(false);
+        $storage->method('get')->with('refresh_token')->willThrowException(new MissingKeyException());
 
         $this->expectException(MissingRefreshTokenException::class);
 
@@ -94,7 +103,6 @@ class RepositoryTest extends TestCase
     public function testResourceRepositoryReturnsResourceValues(): void
     {
         $storage = $this->createMock(StorageInterface::class);
-        $storage->method('has')->with('resources')->willReturn(true);
         $storage->method('get')->with('resources')->willReturn(['query' => '/services/data/v1/query']);
 
         $this->assertSame('/services/data/v1/query', (new ResourceRepository($storage))->get('query'));
@@ -103,7 +111,7 @@ class RepositoryTest extends TestCase
     public function testResourceRepositoryThrowsWhenMissing(): void
     {
         $storage = $this->createMock(StorageInterface::class);
-        $storage->method('has')->with('resources')->willReturn(false);
+        $storage->method('get')->with('resources')->willThrowException(new MissingKeyException());
 
         $this->expectException(MissingResourceException::class);
 
@@ -118,7 +126,6 @@ class RepositoryTest extends TestCase
         (new StateRepository($storage))->put(['loginUrl' => 'https://login.salesforce.com']);
 
         $storage = $this->createMock(StorageInterface::class);
-        $storage->method('has')->with('stateOptions')->willReturn(true);
         $storage->method('get')->with('stateOptions')->willReturn(['loginUrl' => 'https://login.salesforce.com']);
 
         $this->assertSame(['loginUrl' => 'https://login.salesforce.com'], (new StateRepository($storage))->get());
@@ -127,7 +134,7 @@ class RepositoryTest extends TestCase
     public function testStateRepositoryThrowsWhenMissing(): void
     {
         $storage = $this->createMock(StorageInterface::class);
-        $storage->method('has')->with('stateOptions')->willReturn(false);
+        $storage->method('get')->with('stateOptions')->willThrowException(new MissingKeyException());
 
         $this->expectException(MissingStateException::class);
 
@@ -142,7 +149,6 @@ class RepositoryTest extends TestCase
         (new VersionRepository($storage))->put(['version' => '59.0']);
 
         $storage = $this->createMock(StorageInterface::class);
-        $storage->method('has')->with('version')->willReturn(true);
         $storage->method('get')->with('version')->willReturn(['version' => '59.0']);
 
         $this->assertSame(['version' => '59.0'], (new VersionRepository($storage))->get());
@@ -151,7 +157,7 @@ class RepositoryTest extends TestCase
     public function testVersionRepositoryThrowsWhenMissing(): void
     {
         $storage = $this->createMock(StorageInterface::class);
-        $storage->method('has')->with('version')->willReturn(false);
+        $storage->method('get')->with('version')->willThrowException(new MissingKeyException());
 
         $this->expectException(MissingVersionException::class);
 

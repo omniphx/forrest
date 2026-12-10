@@ -50,9 +50,13 @@ class LaravelCache implements StorageInterface
      */
     public function get($key)
     {
-        $this->checkForKey($key);
+        $value = $this->cache->get($this->path.$key);
 
-        return $this->cache->get($this->path.$key);
+        if ($value === null) {
+            throw new MissingKeyException(sprintf('No value for requested key: %s', $key));
+        }
+
+        return $value;
     }
 
     /**
@@ -73,15 +77,6 @@ class LaravelCache implements StorageInterface
     protected function setSeconds() {
         if(!$this->checkIfPositiveInteger($this->expirationConfig)) return;
         $this->seconds = $this->expirationConfig;
-    }
-
-    /**
-     * @return mixed
-     */
-    protected function checkForKey($key) {
-        if($this->cache->has($this->path.$key)) return;
-
-        throw new MissingKeyException(sprintf('No value for requested key: %s', $key));
     }
 
     protected function checkIfPositiveInteger($integer) {
