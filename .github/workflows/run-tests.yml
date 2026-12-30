@@ -57,6 +57,11 @@ jobs:
           coverage: none
 
       - name: Install dependencies
+        env:
+          # Laravel 11 is EOL and every 11.x release is covered by unpatched advisories
+          # (e.g. PKSA-mdq4-51ck-6kdq, PKSA-t3j2-z489-s8s7), so Composer's advisory
+          # blocking would refuse to install it. Keep blocking on for supported versions.
+          COMPOSER_NO_BLOCKING: ${{ matrix.laravel == '11.x' && '1' || '0' }}
         run: |
           composer require "laravel/framework:${{ matrix.laravel }}" --no-interaction --no-update
           composer update --${{ matrix.dependency-version }} --prefer-dist --no-interaction --no-suggest
