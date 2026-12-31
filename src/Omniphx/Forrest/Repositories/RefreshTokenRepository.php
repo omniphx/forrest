@@ -9,6 +9,8 @@ use Omniphx\Forrest\Exceptions\MissingRefreshTokenException;
 
 class RefreshTokenRepository implements RepositoryInterface {
 
+    use ReadsFromStorage;
+
     protected $encryptor;
     protected $storage;
 
@@ -43,16 +45,8 @@ class RefreshTokenRepository implements RepositoryInterface {
      */
     public function get()
     {
-        $this->verifyRefreshTokenExists();
-
-        $token = $this->storage->get('refresh_token');
+        $token = $this->readFromStorage('refresh_token', new MissingRefreshTokenException('No refresh token stored in current session. Verify you have added refresh_token to your scope items on your connected app settings in Salesforce.'));
 
         return $this->encryptor->decrypt($token);
     } 
-
-    private function verifyRefreshTokenExists() {
-        if ($this->storage->has('refresh_token')) return;
-
-        throw new MissingRefreshTokenException(sprintf('No refresh token stored in current session. Verify you have added refresh_token to your scope items on your connected app settings in Salesforce.'));
-    }
 }
