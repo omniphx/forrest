@@ -8,6 +8,8 @@ use Omniphx\Forrest\Exceptions\MissingVersionException;
 
 class VersionRepository implements RepositoryInterface {
 
+    use ReadsFromStorage;
+
     protected $storage;
 
     public function __construct(StorageInterface $storage) {
@@ -26,19 +28,11 @@ class VersionRepository implements RepositoryInterface {
      */
     public function get()
     {
-        $this->verify();
-
-        return $this->storage->get('version');
+        return $this->readFromStorage('version', new MissingVersionException('No version available'));
     }
 
     public function has()
     {
         return $this->storage->has('version');
-    }
-
-    private function verify() {
-        if ($this->storage->has('version')) return;
-
-        throw new MissingVersionException('No version available');
     }
 }

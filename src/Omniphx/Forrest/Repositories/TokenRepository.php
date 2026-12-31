@@ -9,6 +9,8 @@ use Omniphx\Forrest\Exceptions\MissingTokenException;
 
 class TokenRepository implements RepositoryInterface {
 
+    use ReadsFromStorage;
+
     protected $encryptor;
     protected $storage;
 
@@ -38,20 +40,12 @@ class TokenRepository implements RepositoryInterface {
      */
     public function get()
     {
-        $this->verify();
-
-        $token = $this->storage->get('token');
+        $token = $this->readFromStorage('token', new MissingTokenException('No token available'));
 
         return $this->encryptor->decrypt($token);
     }
 
     public function has() {
         return $this->storage->has('token');
-    }
-
-    private function verify() {
-        if ($this->storage->has('token')) return;
-
-        throw new MissingTokenException('No token available');
     }
 }

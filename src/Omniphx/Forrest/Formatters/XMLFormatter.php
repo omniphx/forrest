@@ -19,8 +19,9 @@ class XMLFormatter implements FormatterInterface
 
     public function setHeaders()
     {
-        $accessToken = $this->tokenRepository->get()['access_token'];
-        $tokenType   = $this->tokenRepository->get()['token_type'];
+        $token       = $this->tokenRepository->get();
+        $accessToken = $token['access_token'];
+        $tokenType   = $token['token_type'];
 
         $this->headers['Accept']        = $this->getDefaultMIMEType();
         $this->headers['Content-Type']  = $this->getDefaultMIMEType();
